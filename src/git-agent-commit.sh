@@ -18,10 +18,11 @@
 #    --dryrun           Print the generated commit message without committing
 #    --codex            Use the `codex` CLI instead of `claude` for generation
 #                       (runs `codex exec` with a read-only sandbox)
+#    --claude           Use the `claude` CLI (overrides USE_CODEX=true)
 #    --rule <path>      Read a branch rule file and include it in the prompt
 #                       so the generated message follows the project's rules
-#    --model <model>    Model to use (claude default: claude-sonnet-4-6;
-#                       codex default: model configured in ~/.codex/config.toml)
+#    --model <model>    Model to use (claude default: sonnet;
+#                       codex default: gpt-6-astra)
 #    --exclude <pat>    Pathspec to exclude from diff (repeatable).
 #                       Accepts a plain pattern or a git magic pathspec:
 #                         plain      '*.lock'            -> :(exclude)*.lock
@@ -37,7 +38,7 @@
 #   ./git-gen-commit.sh --codex                              # Generate via codex instead
 #   ./git-gen-commit.sh --codex --model gpt-6-astra --dryrun
 #   ./git-gen-commit.sh --rule .claude/commit-rule.md
-#   ./git-gen-commit.sh --model claude-sonnet-4-6
+#   ./git-gen-commit.sh --model sonnet
 #   ./git-gen-commit.sh --exclude '*.lock' --exclude 'Cargo.lock'
 #   ./git-gen-commit.sh --exclude ':(glob)**/*.lock'         # magic pathspec
 #   ./git-gen-commit.sh --exclude ':(icase,glob)**/*.LOCK'
@@ -45,6 +46,9 @@
 #
 # Notes:
 #   - Requires the `claude` CLI on PATH (or `codex` when --codex is given).
+#   - Environment variable USE_CODEX (true|false, default false) selects the
+#     default backend; put `export USE_CODEX=true` in ~/.zshrc or ~/.bashrc.
+#     Command-line --codex / --claude take precedence over it.
 #   - Must be run from within a git repository with staged changes.
 #   - `--exclude` always yields an *excluding* pathspec: the `exclude` magic word
 #     is injected when absent, and other magic words are preserved.
@@ -142,9 +146,16 @@ to_exclude_pathspec() {
 
 # ---- Process command line arguments ----
 DRY_RUN=false
-USE_CODEX=false
+# Default backend can be set from the environment (e.g. `export USE_CODEX=true`
+# in ~/.zshrc or ~/.bashrc). --codex / --claude on the command line override it.
+USE_CODEX="${USE_CODEX:-false}"
+if [[ "$USE_CODEX" != "true" && "$USE_CODEX" != "false" ]]; then
+    echo "Error: USE_CODEX must be 'true' or 'false' (got '$USE_CODEX')" >&2
+    exit 1
+fi
 RULE_PATH=""
-DEFAULT_CLAUDE_MODEL="claude-sonnet-5-5"
+DEFAULT_CLAUDE_MODEL="sonnet"
+DEFAULT_CODEX_MODEL="gpt-6-astra"
 MODEL=""
 EXCLUDES=()
 normalized=""
@@ -157,6 +168,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --codex)
             USE_CODEX=true
+            shift
+            ;;
+        --claude)
+            USE_CODEX=false
             shift
             ;;
         --rule)
@@ -251,10 +266,7 @@ if $USE_CODEX; then
     BACKEND="codex"
     # `codex exec` appends piped stdin to the prompt as a <stdin> block,
     # mirroring `claude -p`. Run read-only and ephemeral: no tools are needed.
-    CODEX_ARGS=(--sandbox read-only --ephemeral)
-    if [[ -n "$MODEL" ]]; then
-        CODEX_ARGS+=(--model "$MODEL")
-    fi
+    CODEX_ARGS=(--sandbox read-only --ephemeral --model "${MODEL:-$DEFAULT_CODEX_MODEL}")
     TMPFILE="$(mktemp)"
     ERRFILE="$(mktemp)"
     trap 'rm -f "$TMPFILE" "$ERRFILE"' EXIT
