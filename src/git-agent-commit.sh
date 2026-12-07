@@ -155,7 +155,7 @@ if [[ "$USE_CODEX" != "true" && "$USE_CODEX" != "false" ]]; then
 fi
 RULE_PATH=""
 DEFAULT_CLAUDE_MODEL="sonnet"
-DEFAULT_CODEX_MODEL="gpt-6-astra"
+DEFAULT_CODEX_MODEL="gpt-6-sol"
 MODEL=""
 EXCLUDES=()
 normalized=""
