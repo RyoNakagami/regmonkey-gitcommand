@@ -2,6 +2,11 @@
 
 A collection of git helper scripts to enhance your git workflow. Every entry below ships with a **One-liner equivalent** section showing how to achieve the same result using plain git (and standard CLI tools), so the scripts stay transparent and easy to fall back from.
 
+Each script is also available as a git alias named after the script without the
+`git-` prefix and `.sh` suffix (e.g. `git-tree.sh` → `git tree`) once
+[gitconfig/regmonkey.gitconfig](../gitconfig/regmonkey.gitconfig) is included from
+your `~/.gitconfig`. See the [README](../README.md#install) for setup.
+
 ## Table of Contents
 
 - [git-add-gitkeep](#git-add-gitkeep) - Stage every `.gitkeep` file in the repo
@@ -11,9 +16,9 @@ A collection of git helper scripts to enhance your git workflow. Every entry bel
 - [git-browse](#git-browse) - Open repository URL in browser
 - [git-check-commitsize](#git-check-commitsize) - Analyze commit sizes in repository
 - [git-create-repo](#git-create-repo) - Create a GitHub repository from a YAML metadata file
-- [git-delete-current-repo](#git-delete-current-repo) - Delete the GitHub repository for the current working directory
 - [git-delete-obsolete-branch](#git-delete-obsolete-branch) - Delete local branches with no remote tracking
 - [git-delete-remote-branch](#git-delete-remote-branch) - Delete a remote branch (optionally the local copy too)
+- [git-delete-repo](#git-delete-repo) - Delete the GitHub repository for the current working directory
 - [git-find](#git-find) - Grep file paths known to git (tracked / untracked / ignored)
 - [git-first-add](#git-first-add) - Report the first (and latest) commit that added each tracked file
 - [git-grep-commit](#git-grep-commit) - Find commits whose patches match a regex
@@ -22,14 +27,16 @@ A collection of git helper scripts to enhance your git workflow. Every entry bel
 - [git-newline-check](#git-newline-check) - Check for missing trailing newlines
 - [git-push-multiple-remotes](#git-push-multiple-remotes) - Push a branch to every configured remote
 - [git-rename-repo](#git-rename-repo) - Rename the current GitHub repository from a YAML metadata file
-- [git-repo-update](#git-repo-update) - Update GitHub repo description / topics from a YAML file
+- [git-repo-size](#git-repo-size) - Report repository size (working tree, GitHub, `.git`, history, per branch)
 - [git-sed](#git-sed) - Replace ERE matches in Git-selected tracked text files
 - [git-secret-ignore](#git-secret-ignore) - Register patterns in `.git/info/exclude` (private ignore)
 - [git-sparse-checkout](#git-sparse-checkout) - Clone repository with sparse checkout for specific paths
 - [git-sprint-commit](#git-sprint-commit) - Commit with an ISO-week sprint prefix
 - [git-ssh-clone-from-https](#git-ssh-clone-from-https) - Clone via SSH given an HTTPS URL
+- [git-tar](#git-tar) - Archive a commit as `<repo>-<short-sha>.tar.gz`
 - [git-tmp-checkout](#git-tmp-checkout) - Create temporary branch with stashed changes
 - [git-tree](#git-tree) - Display git-tracked files in tree format
+- [git-update-repo](#git-update-repo) - Update GitHub repo description / topics from a YAML file
 - [git-whoami](#git-whoami) - Display git user identity
 
 ## git-add-gitkeep
@@ -167,13 +174,18 @@ git-agent-commit [options]
 ### Options
 
 - `--dryrun` - Print the generated message without committing
-- `--codex` - Use the `codex` CLI instead of `claude`
+- `--codex` - Use the `codex` CLI instead of `claude` (runs `codex exec` with a read-only sandbox)
+- `--claude` - Use the `claude` CLI (overrides `USE_CODEX=true`)
 - `--rule <path>` - Include the contents of a commit-message rule file in the prompt
-- `--model <model>` - Claude model used to generate the message
-  (default: `claude-sonnet-4-6`). Ignored by the `--codex` backend.
+- `--model <model>` - Model used to generate the message
+  (default: `sonnet` for `claude`, `gpt-6-sol` for `codex`)
 - `--exclude <pathspec>` - Drop paths from the staged diff sent to the agent
   (repeatable). Git magic pathspecs are supported, e.g. `':(glob)**/*.lock'`.
 - `-h, --help` - Show help message
+
+The environment variable `USE_CODEX` (`true` / `false`, default `false`) selects the
+default backend, e.g. `export USE_CODEX=true` in `~/.zshrc`. `--codex` / `--claude`
+on the command line take precedence over it.
 
 ### Example
 
@@ -182,7 +194,7 @@ git-agent-commit                                # Generate via claude and commit
 git-agent-commit --dryrun                       # Preview the message only
 git-agent-commit --codex                        # Generate via codex
 git-agent-commit --rule .claude/commit-rule.md  # Apply project rules
-git-agent-commit --model claude-opus-4-6         # Pick the model
+git-agent-commit --model opus                   # Pick the model
 git-agent-commit --exclude '*.lock' --exclude dist/  # Ignore noisy paths
 ```
 
@@ -197,7 +209,12 @@ git commit -m "$(git diff --cached | claude -p 'Write a concise one-line commit 
 Using `codex`:
 
 ```bash
-git commit -m "$(codex exec --dangerously-bypass-approvals-and-sandbox "Write a concise one-line commit message for this diff. Output only the message.\n\n$(git diff --cached)")"
+msg=$(mktemp)
+git diff --cached \
+  | codex exec --sandbox read-only --ephemeral -o "$msg" \
+      'Write a concise one-line commit message for this diff. Output only the message.' >/dev/null \
+  && git commit -F "$msg"
+rm -f "$msg"
 ```
 
 ## git-browse
@@ -373,41 +390,6 @@ Public repo, no source push:
 gh repo create <name> --public
 ```
 
-## git-delete-current-repo
-
-Deletes the GitHub repository that corresponds to the current working directory's `origin`, after a confirmation prompt. Local files are untouched, but the local `origin` remote is removed on success.
-
-### Usage
-
-```bash
-git-delete-current-repo        # Confirm and delete
-git-delete-current-repo -n     # Dry run
-```
-
-### Options
-
-- `-n` - Dry run; report what would be deleted and exit
-- `-h` - Show help message
-
-The confirmation prompt accepts only a single `y` / `Y`; anything else (including
-`yes`) aborts.
-
-### Requirements
-
-- `gh` CLI installed and authenticated with `delete_repo` scope
-
-### One-liner equivalent
-
-```bash
-gh repo delete "$(gh repo view --json nameWithOwner -q .nameWithOwner)" --yes
-```
-
-Add cleanup of the local remote:
-
-```bash
-gh repo delete "$(gh repo view --json nameWithOwner -q .nameWithOwner)" --yes && git remote remove origin
-```
-
 ## git-delete-obsolete-branch
 
 Manages deletion of local Git branches whose upstream is gone.
@@ -498,6 +480,41 @@ Also delete the local branch:
 
 ```bash
 git push origin --delete <branch> && git branch -D <branch>
+```
+
+## git-delete-repo
+
+Deletes the GitHub repository that corresponds to the current working directory's `origin`, after a confirmation prompt. Local files are untouched, but the local `origin` remote is removed on success.
+
+### Usage
+
+```bash
+git-delete-repo        # Confirm and delete
+git-delete-repo -n     # Dry run
+```
+
+### Options
+
+- `-n` - Dry run; report what would be deleted and exit
+- `-h` - Show help message
+
+The confirmation prompt accepts only a single `y` / `Y`; anything else (including
+`yes`) aborts.
+
+### Requirements
+
+- `gh` CLI installed and authenticated with `delete_repo` scope
+
+### One-liner equivalent
+
+```bash
+gh repo delete "$(gh repo view --json nameWithOwner -q .nameWithOwner)" --yes
+```
+
+Add cleanup of the local remote:
+
+```bash
+gh repo delete "$(gh repo view --json nameWithOwner -q .nameWithOwner)" --yes && git remote remove origin
 ```
 
 ## git-find
@@ -934,52 +951,52 @@ Reading the new name out of the YAML file:
 gh repo rename "$(yamlcli --to-json .github/repository_metadata/gh_repo.yml | jq -r '.["meta-data"].repository_name')" --yes
 ```
 
-## git-repo-update
+## git-repo-size
 
-Updates a GitHub repository's description, homepage, and topics from a YAML metadata file. Topics present on the repo but absent from YAML are removed; topics in YAML but missing on the repo are added.
+Reports the size of the current repository from several angles: the working directory, GitHub disk usage, the local `.git`, the packed history of every ref, and the tracked files at `HEAD`. With `--detail` it also breaks history and tracked-file sizes down per branch (local and remote-tracking).
 
 ### Usage
 
 ```bash
-git-repo-update                       # Use default YAML
-git-repo-update /path/to/gh-meta.yml  # Use a custom YAML
+git-repo-size [-d] [-j]
 ```
-
-The default YAML path is
-`<repo-root>/.github/repository_metadata/gh_repo.yml`.
 
 ### Options
 
-- `-h` - Show help message (exits with status 1)
+- `-d, --detail` - Also show per-branch details (history size, file count, tracked size)
+- `-j, --json` - Output JSON instead of a table (sizes in bytes)
+- `-h, --help` - Show help message
 
-### YAML format
+Can be run from anywhere inside the repository.
 
-```yaml
-meta-data:
-  description: Helpful one-line description
-  homepage: https://example.com
-  tag:
-    - cli
-    - git
-    - helpers
+| Row | Meaning |
+|---|---|
+| Local working directory | `du` of the repository root, `.git` included |
+| GitHub (all branches, full history) | `diskUsage` reported by `gh repo view`; `unavailable` (`null` in JSON) without an authenticated `gh` |
+| Local .git | `du` of the git directory |
+| History of all refs (packed) | Compressed size of every object reachable from any ref, via `git pack-objects` |
+| Tracked files at HEAD | Number and total uncompressed size of blobs in the `HEAD` tree |
+
+### Example
+
+```bash
+git repo-size                     # summary table
+git repo-size --detail            # + per-branch table (current branch marked with *)
+git repo-size --detail --json | jq '.branches[] | {name, history_bytes}'
 ```
 
 ### Requirements
 
-- `gh`, `yamlcli`, and `jq` on PATH
+- GNU coreutils (`du -b`, `numfmt`). On macOS install them with `brew install coreutils` and make the unprefixed commands available on PATH.
+- `gh` CLI (optional, for the GitHub row)
 
 ### One-liner equivalent
 
-Plain `gh` form, when you don't need YAML-driven topic reconciliation:
-
 ```bash
-gh repo edit --description "<desc>" --homepage "<url>" --add-topic cli --add-topic git
-```
-
-Remove a topic:
-
-```bash
-gh repo edit --remove-topic <topic>
+du -sh "$(git rev-parse --git-common-dir)"                        # local .git
+git pack-objects --all --stdout -q </dev/null | wc -c             # packed history of all refs (bytes)
+git ls-tree -r -l HEAD | awk '$4!="-"{s+=$4} END{print s}'        # tracked bytes at HEAD
+gh repo view --json diskUsage --jq .diskUsage                     # GitHub usage (KB)
 ```
 
 ## git-sed
@@ -1220,6 +1237,40 @@ With a custom host alias:
 git clone "$(echo '<https-url>' | sed -E 's#https://[^/]+/#git@github-work:#')" <dir>
 ```
 
+## git-tar
+
+Creates a gzipped tarball of a commit with `git archive`. Every file is placed under a `<prefix>/` directory and the archive is named `<prefix>-<short-sha>.tar.gz`, where `<prefix>` defaults to the repository root directory name.
+
+### Usage
+
+```bash
+git-tar [-p <prefix>] [<commit-ish>]
+```
+
+### Options
+
+- `-p, --prefix <name>` - Directory prefix inside the archive and file-name prefix
+  (default: repository root directory name; a trailing `/` is ignored)
+- `<commit-ish>` - Commit hash, branch, or tag to archive (default: `HEAD`)
+- `-h, --help` - Show help message
+
+Only committed content is archived. The tarball is written to the directory you ran the command from, and the whole repository is archived even when run from a subdirectory.
+
+### Example
+
+```bash
+git tar                    # regmonkey-gitcommand-dcddefc.tar.gz from HEAD
+git tar develop            # snapshot of the develop branch
+git tar -p myrepo a1b2c3d  # myrepo-a1b2c3d.tar.gz
+```
+
+### One-liner equivalent
+
+```bash
+git archive --format=tar.gz --prefix=myrepo/ \
+  -o myrepo-$(git rev-parse --short HEAD).tar.gz HEAD
+```
+
 ## git-tmp-checkout
 
 Stashes the current working changes, creates a new branch, and pops the stash onto it — useful when you started work on the wrong branch.
@@ -1300,6 +1351,54 @@ Restricted to a folder:
 
 ```bash
 git ls-tree -r --name-only HEAD -- <folder> | tree --fromfile
+```
+
+## git-update-repo
+
+Updates a GitHub repository's description, homepage, and topics from a YAML metadata file. Topics present on the repo but absent from YAML are removed; topics in YAML but missing on the repo are added.
+
+### Usage
+
+```bash
+git-update-repo                       # Use default YAML
+git-update-repo /path/to/gh-meta.yml  # Use a custom YAML
+```
+
+The default YAML path is
+`<repo-root>/.github/repository_metadata/gh_repo.yml`.
+
+### Options
+
+- `-h` - Show help message (exits with status 1)
+
+### YAML format
+
+```yaml
+meta-data:
+  description: Helpful one-line description
+  homepage: https://example.com
+  tag:
+    - cli
+    - git
+    - helpers
+```
+
+### Requirements
+
+- `gh`, `yamlcli`, and `jq` on PATH
+
+### One-liner equivalent
+
+Plain `gh` form, when you don't need YAML-driven topic reconciliation:
+
+```bash
+gh repo edit --description "<desc>" --homepage "<url>" --add-topic cli --add-topic git
+```
+
+Remove a topic:
+
+```bash
+gh repo edit --remove-topic <topic>
 ```
 
 ## git-whoami

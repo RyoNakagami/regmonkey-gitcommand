@@ -1,0 +1,36 @@
+# -----------------------------------------------------------------------------
+# regmonkey-gitcommand: aliases for the scripts under src/
+#
+# Loaded from ~/.gitconfig via `[include] path = ...`.
+# The scripts are resolved through PATH, so src/ must be on PATH.
+# -----------------------------------------------------------------------------
+[alias]
+	add-gitkeep = "!git-add-gitkeep.sh"
+	add-newline = "!git-add-newline.sh"
+	add-patch = "!git-add-patch.sh"
+	agent-commit = "!git-agent-commit.sh"
+	browse = "!git-browse.sh"
+	check-commitsize = "!git-check-commitsize.sh"
+	create-repo = "!git-create-repo.sh"
+	delete-obsolete-branch = "!git-delete-obsolete-branch.sh"
+	delete-remote-branch = "!git-delete-remote-branch.sh"
+	delete-repo = "!git-delete-repo.sh"
+	find = "!git-find.sh"
+	first-add = "!git-first-add.sh"
+	grep-commit = "!git-grep-commit.sh"
+	issue2pr = "!git-issue2pr.sh"
+	lastdiff = "!git-lastdiff.sh"
+	newline-check = "!git-newline-check.sh"
+	push-multiple-remotes = "!git-push-multiple-remotes.sh"
+	rename-repo = "!git-rename-repo.sh"
+	repo-size = "!git-repo-size.sh"
+	sed = "!git-sed.sh"
+	secret-ignore = "!git-secret-ignore.sh"
+	sparse-checkout = "!git-sparse-checkout.sh"
+	sprint-commit = "!git-sprint-commit.sh"
+	ssh-clone-from-https = "!git-ssh-clone-from-https.sh"
+	tar = "!git-tar.sh"
+	tmp-checkout = "!git-tmp-checkout.sh"
+	tree = "!git-tree.sh"
+	update-repo = "!git-update-repo.sh"
+	whoami = "!git-whoami.sh"

@@ -5,20 +5,24 @@
 # Script: git-gen-commit.sh
 # Description:
 #   Generates a Git commit message from the currently staged diff by piping
-#   `git diff --cached` into the `claude` CLI, then creates the commit.
+#   `git diff --cached` into the `claude` (or `codex`) CLI, then creates the commit.
 #
 #   Steps:
 #     1. Verify there are staged changes (exit if none).
 #     2. Build a prompt (optionally extended with a branch rule file).
-#     3. Pipe the staged diff to `claude -p <prompt>` to produce a one-line message.
+#     3. Pipe the staged diff to `claude -p <prompt>` (or `codex exec <prompt>`)
+#        to produce a one-line message.
 #     4. Either print the message (--dryrun) or create the commit.
 #
 # Options:
 #    --dryrun           Print the generated commit message without committing
 #    --codex            Use the `codex` CLI instead of `claude` for generation
+#                       (runs `codex exec` with a read-only sandbox)
+#    --claude           Use the `claude` CLI (overrides USE_CODEX=true)
 #    --rule <path>      Read a branch rule file and include it in the prompt
 #                       so the generated message follows the project's rules
-#    --model <model>    Claude model to use (default: claude-sonnet-4-6)
+#    --model <model>    Model to use (claude default: sonnet;
+#                       codex default: gpt-6-sol)
 #    --exclude <pat>    Pathspec to exclude from diff (repeatable).
 #                       Accepts a plain pattern or a git magic pathspec:
 #                         plain      '*.lock'            -> :(exclude)*.lock
@@ -32,8 +36,9 @@
 #   ./git-gen-commit.sh                                      # Generate and commit (claude)
 #   ./git-gen-commit.sh --dryrun                             # Show message only
 #   ./git-gen-commit.sh --codex                              # Generate via codex instead
+#   ./git-gen-commit.sh --codex --model gpt-6-astra --dryrun
 #   ./git-gen-commit.sh --rule .claude/commit-rule.md
-#   ./git-gen-commit.sh --model claude-sonnet-4-6
+#   ./git-gen-commit.sh --model sonnet
 #   ./git-gen-commit.sh --exclude '*.lock' --exclude 'Cargo.lock'
 #   ./git-gen-commit.sh --exclude ':(glob)**/*.lock'         # magic pathspec
 #   ./git-gen-commit.sh --exclude ':(icase,glob)**/*.LOCK'
@@ -41,6 +46,9 @@
 #
 # Notes:
 #   - Requires the `claude` CLI on PATH (or `codex` when --codex is given).
+#   - Environment variable USE_CODEX (true|false, default false) selects the
+#     default backend; put `export USE_CODEX=true` in ~/.zshrc or ~/.bashrc.
+#     Command-line --codex / --claude take precedence over it.
 #   - Must be run from within a git repository with staged changes.
 #   - `--exclude` always yields an *excluding* pathspec: the `exclude` magic word
 #     is injected when absent, and other magic words are preserved.
@@ -138,9 +146,17 @@ to_exclude_pathspec() {
 
 # ---- Process command line arguments ----
 DRY_RUN=false
-USE_CODEX=false
+# Default backend can be set from the environment (e.g. `export USE_CODEX=true`
+# in ~/.zshrc or ~/.bashrc). --codex / --claude on the command line override it.
+USE_CODEX="${USE_CODEX:-false}"
+if [[ "$USE_CODEX" != "true" && "$USE_CODEX" != "false" ]]; then
+    echo "Error: USE_CODEX must be 'true' or 'false' (got '$USE_CODEX')" >&2
+    exit 1
+fi
 RULE_PATH=""
-MODEL="claude-sonnet-4-6"
+DEFAULT_CLAUDE_MODEL="sonnet"
+DEFAULT_CODEX_MODEL="gpt-6-sol"
+MODEL=""
 EXCLUDES=()
 normalized=""
 
@@ -152,6 +168,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --codex)
             USE_CODEX=true
+            shift
+            ;;
+        --claude)
+            USE_CODEX=false
             shift
             ;;
         --rule)
@@ -243,25 +263,29 @@ for ex in "${EXCLUDES[@]+"${EXCLUDES[@]}"}"; do
 done
 
 if $USE_CODEX; then
-    DIFF=$(git diff --cached -- "${DIFF_ARGS[@]+"${DIFF_ARGS[@]}"}")
-    COMBINED="${PROMPT}
-
---- staged diff ---
-${DIFF}
---- end diff ---"
+    BACKEND="codex"
+    # `codex exec` appends piped stdin to the prompt as a <stdin> block,
+    # mirroring `claude -p`. Run read-only and ephemeral: no tools are needed.
+    CODEX_ARGS=(--sandbox read-only --ephemeral --model "${MODEL:-$DEFAULT_CODEX_MODEL}")
     TMPFILE="$(mktemp)"
-    trap 'rm -f "$TMPFILE"' EXIT
-    codex exec --dangerously-bypass-approvals-and-sandbox \
-        -o "$TMPFILE" "$COMBINED" >/dev/null 2>&1
+    ERRFILE="$(mktemp)"
+    trap 'rm -f "$TMPFILE" "$ERRFILE"' EXIT
+    if ! git diff --cached -- "${DIFF_ARGS[@]+"${DIFF_ARGS[@]}"}" \
+        | codex exec "${CODEX_ARGS[@]}" -o "$TMPFILE" "$PROMPT" >/dev/null 2>"$ERRFILE"; then
+        echo "❌ codex exec failed:" >&2
+        cat "$ERRFILE" >&2
+        exit 1
+    fi
     MESSAGE=$(sed -e 's/^[[:space:]]*//; s/[[:space:]]*$//' "$TMPFILE")
 else
+    BACKEND="claude"
     MESSAGE=$(git diff --cached -- "${DIFF_ARGS[@]+"${DIFF_ARGS[@]}"}" \
-        | claude -p "$PROMPT" --model "$MODEL" \
+        | claude -p "$PROMPT" --model "${MODEL:-$DEFAULT_CLAUDE_MODEL}" \
         | sed -e 's/^[[:space:]]*//; s/[[:space:]]*$//')
 fi
 
 if [[ -z "$MESSAGE" ]]; then
-    echo "❌ Empty commit message returned from claude."
+    echo "❌ Empty commit message returned from ${BACKEND}."
     exit 1
 fi
 

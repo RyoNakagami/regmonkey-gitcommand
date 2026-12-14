@@ -1,8 +1,8 @@
 #!/bin/bash
 # ------------------------------------------------
 # Author: Ryo Nakagami
-# Revised: 2025-10-20
-# Script: git-delete-current-repo.sh
+# Revised: 2026-12-14
+# Script: git-delete-repo.sh
 # Description:
 #   Deletes the GitHub repository corresponding to the current
 #   local Git repository.
@@ -14,8 +14,8 @@
 #     3. Deletes the repository if confirmed.
 #
 # Usage:
-#   ./git-delete-current-repo.shah          # Deletes the current repo after confirmation
-#   ./git-delete-current-repo.sh -n         # Dry-run (show what would be deleted)
+#   ./git-delete-repo.sh       # Deletes the current repo after confirmation
+#   ./git-delete-repo.sh -n    # Dry-run (show what would be deleted)
 #
 # Notes:
 #   - Requires GitHub CLI (gh) installed and authenticated.
