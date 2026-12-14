@@ -7,11 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-14
+
 ### Added
+- `gitconfig/regmonkey.gitconfig`: the git aliases for every script under
+  `src/`, meant to be loaded from `~/.gitconfig` via `[include] path = ...`,
+  so alias updates arrive with `git pull`. The README install steps now use it
+  instead of a copy-and-paste alias list.
 - `git-tar`: archive a commit (default `HEAD`, or any commit hash / branch /
   tag) as `<prefix>-<short-sha>.tar.gz` via `git archive`, with every file under
   `<prefix>/`. `<prefix>` defaults to the repository root directory name and can
   be set with `-p`/`--prefix`.
+- `git-repo-size`: report the repository size from several angles (working
+  directory, GitHub disk usage, local `.git`, packed history of all refs,
+  tracked files at `HEAD`). `-d`/`--detail` adds a per-branch breakdown and
+  `-j`/`--json` prints the numbers in bytes as JSON.
+- `git-agent-commit`: the `USE_CODEX` environment variable (`true`/`false`,
+  default `false`) selects the default backend, and `--claude` forces the
+  `claude` backend. `--codex` / `--claude` take precedence over `USE_CODEX`.
 
 ### Changed
 - Renamed `git-repo-update.sh` to `git-update-repo.sh` and its recommended
@@ -19,6 +32,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.gitconfig` aliases that still point to `git-repo-update.sh`.
 - Renamed `git-delete-current-repo.sh` to `git-delete-repo.sh` and its
   recommended alias from `delete-current-repo` to `delete-repo`.
+- `git-agent-commit`: default models are now `sonnet` for `claude` and
+  `gpt-6-sol` for `codex`, and `--model` also applies to the `codex` backend.
+
+### Security
+- `git-agent-commit`: the `codex` backend now runs `codex exec` with
+  `--sandbox read-only --ephemeral` and receives the staged diff on stdin,
+  instead of `--dangerously-bypass-approvals-and-sandbox` with the diff
+  embedded in the prompt. Errors from `codex exec` are now reported instead of
+  being discarded.
+
+### Documentation
+- `docs/wiki.md`: added the `git-repo-size` entry, documented that every
+  script is available as `git <name>` through the include file, and updated
+  the `git-update-repo`, `git-delete-repo` and `git-agent-commit` entries.
 
 ## [1.4.0] - 2026-11-05
 
@@ -214,7 +241,8 @@ Maintenance release.
 - `git-tree`: render git-tracked files as a tree.
 - `git-whoami`: print the configured git user name and email.
 
-[Unreleased]: https://github.com/RyoNakagami/regmonkey-gitcommand/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/RyoNakagami/regmonkey-gitcommand/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/RyoNakagami/regmonkey-gitcommand/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/RyoNakagami/regmonkey-gitcommand/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/RyoNakagami/regmonkey-gitcommand/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/RyoNakagami/regmonkey-gitcommand/compare/v1.1.0...v1.2.0

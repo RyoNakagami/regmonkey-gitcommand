@@ -2,6 +2,11 @@
 
 A collection of git helper scripts to enhance your git workflow. Every entry below ships with a **One-liner equivalent** section showing how to achieve the same result using plain git (and standard CLI tools), so the scripts stay transparent and easy to fall back from.
 
+Each script is also available as a git alias named after the script without the
+`git-` prefix and `.sh` suffix (e.g. `git-tree.sh` → `git tree`) once
+[gitconfig/regmonkey.gitconfig](../gitconfig/regmonkey.gitconfig) is included from
+your `~/.gitconfig`. See the [README](../README.md#install) for setup.
+
 ## Table of Contents
 
 - [git-add-gitkeep](#git-add-gitkeep) - Stage every `.gitkeep` file in the repo
@@ -22,6 +27,7 @@ A collection of git helper scripts to enhance your git workflow. Every entry bel
 - [git-newline-check](#git-newline-check) - Check for missing trailing newlines
 - [git-push-multiple-remotes](#git-push-multiple-remotes) - Push a branch to every configured remote
 - [git-rename-repo](#git-rename-repo) - Rename the current GitHub repository from a YAML metadata file
+- [git-repo-size](#git-repo-size) - Report repository size (working tree, GitHub, `.git`, history, per branch)
 - [git-sed](#git-sed) - Replace ERE matches in Git-selected tracked text files
 - [git-secret-ignore](#git-secret-ignore) - Register patterns in `.git/info/exclude` (private ignore)
 - [git-sparse-checkout](#git-sparse-checkout) - Clone repository with sparse checkout for specific paths
@@ -168,13 +174,18 @@ git-agent-commit [options]
 ### Options
 
 - `--dryrun` - Print the generated message without committing
-- `--codex` - Use the `codex` CLI instead of `claude`
+- `--codex` - Use the `codex` CLI instead of `claude` (runs `codex exec` with a read-only sandbox)
+- `--claude` - Use the `claude` CLI (overrides `USE_CODEX=true`)
 - `--rule <path>` - Include the contents of a commit-message rule file in the prompt
-- `--model <model>` - Claude model used to generate the message
-  (default: `claude-sonnet-4-6`). Ignored by the `--codex` backend.
+- `--model <model>` - Model used to generate the message
+  (default: `sonnet` for `claude`, `gpt-6-sol` for `codex`)
 - `--exclude <pathspec>` - Drop paths from the staged diff sent to the agent
   (repeatable). Git magic pathspecs are supported, e.g. `':(glob)**/*.lock'`.
 - `-h, --help` - Show help message
+
+The environment variable `USE_CODEX` (`true` / `false`, default `false`) selects the
+default backend, e.g. `export USE_CODEX=true` in `~/.zshrc`. `--codex` / `--claude`
+on the command line take precedence over it.
 
 ### Example
 
@@ -183,7 +194,7 @@ git-agent-commit                                # Generate via claude and commit
 git-agent-commit --dryrun                       # Preview the message only
 git-agent-commit --codex                        # Generate via codex
 git-agent-commit --rule .claude/commit-rule.md  # Apply project rules
-git-agent-commit --model claude-opus-4-6         # Pick the model
+git-agent-commit --model opus                   # Pick the model
 git-agent-commit --exclude '*.lock' --exclude dist/  # Ignore noisy paths
 ```
 
@@ -198,7 +209,12 @@ git commit -m "$(git diff --cached | claude -p 'Write a concise one-line commit 
 Using `codex`:
 
 ```bash
-git commit -m "$(codex exec --dangerously-bypass-approvals-and-sandbox "Write a concise one-line commit message for this diff. Output only the message.\n\n$(git diff --cached)")"
+msg=$(mktemp)
+git diff --cached \
+  | codex exec --sandbox read-only --ephemeral -o "$msg" \
+      'Write a concise one-line commit message for this diff. Output only the message.' >/dev/null \
+  && git commit -F "$msg"
+rm -f "$msg"
 ```
 
 ## git-browse
@@ -933,6 +949,54 @@ Reading the new name out of the YAML file:
 
 ```bash
 gh repo rename "$(yamlcli --to-json .github/repository_metadata/gh_repo.yml | jq -r '.["meta-data"].repository_name')" --yes
+```
+
+## git-repo-size
+
+Reports the size of the current repository from several angles: the working directory, GitHub disk usage, the local `.git`, the packed history of every ref, and the tracked files at `HEAD`. With `--detail` it also breaks history and tracked-file sizes down per branch (local and remote-tracking).
+
+### Usage
+
+```bash
+git-repo-size [-d] [-j]
+```
+
+### Options
+
+- `-d, --detail` - Also show per-branch details (history size, file count, tracked size)
+- `-j, --json` - Output JSON instead of a table (sizes in bytes)
+- `-h, --help` - Show help message
+
+Can be run from anywhere inside the repository.
+
+| Row | Meaning |
+|---|---|
+| Local working directory | `du` of the repository root, `.git` included |
+| GitHub (all branches, full history) | `diskUsage` reported by `gh repo view`; `unavailable` (`null` in JSON) without an authenticated `gh` |
+| Local .git | `du` of the git directory |
+| History of all refs (packed) | Compressed size of every object reachable from any ref, via `git pack-objects` |
+| Tracked files at HEAD | Number and total uncompressed size of blobs in the `HEAD` tree |
+
+### Example
+
+```bash
+git repo-size                     # summary table
+git repo-size --detail            # + per-branch table (current branch marked with *)
+git repo-size --detail --json | jq '.branches[] | {name, history_bytes}'
+```
+
+### Requirements
+
+- GNU coreutils (`du -b`, `numfmt`). On macOS install them with `brew install coreutils` and make the unprefixed commands available on PATH.
+- `gh` CLI (optional, for the GitHub row)
+
+### One-liner equivalent
+
+```bash
+du -sh "$(git rev-parse --git-common-dir)"                        # local .git
+git pack-objects --all --stdout -q </dev/null | wc -c             # packed history of all refs (bytes)
+git ls-tree -r -l HEAD | awk '$4!="-"{s+=$4} END{print s}'        # tracked bytes at HEAD
+gh repo view --json diskUsage --jq .diskUsage                     # GitHub usage (KB)
 ```
 
 ## git-sed

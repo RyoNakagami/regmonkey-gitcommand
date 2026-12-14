@@ -18,10 +18,10 @@
 
 ## Install
 
-1. **Clone the repository**:
+1. **Clone the repository**
 
     ```bash
-    git clone https://github.com/RyoNakagami/regmonkey-gitcommand.git
+    git clone https://github.com/RyoNakagami/regmonkey-gitcommand.git ~/.tool.d/regmonkey-gitcommand
     ```
 
 2. **[Optional]: dependency check**
@@ -29,12 +29,13 @@
     If you need to check dependencies, please run:
 
     ```bash
-    bash ./setup_dependency.sh
+    bash ~/.tool.d/regmonkey-gitcommand/setup_dependency.sh
     ```
 
-3. **setup path**
+3. **Set up PATH**
 
-    write the fowllowing line in your `.zshrc` or `.bashrc`
+    Add the following line to your shell rc file
+    (zsh: `~/.zshrc`, bash on Linux: `~/.bashrc`, bash on macOS: `~/.bash_profile`):
 
     ```bash
     export PATH="$PATH:$HOME/.tool.d/regmonkey-gitcommand/src"
@@ -45,60 +46,77 @@
     Make the scripts executable:
 
     ```bash
-    chmod +x ~/.tool.d/regmonkey-gitcommand/src/*
+    chmod +x ~/.tool.d/regmonkey-gitcommand/src/*.sh
+    ```
+
+5. **Set up git aliases**
+
+    The aliases are maintained in [gitconfig/regmonkey.gitconfig](gitconfig/regmonkey.gitconfig).
+    Load it from your `~/.gitconfig` with an `[include]` section:
+
+    ```ini
+    [include]
+    	path = ~/.tool.d/regmonkey-gitcommand/gitconfig/regmonkey.gitconfig
+    ```
+
+    or run:
+
+    ```bash
+    git config --global --add include.path '~/.tool.d/regmonkey-gitcommand/gitconfig/regmonkey.gitconfig'
+    ```
+
+    Git expands `~` to your home directory, so the same line works on Linux and macOS.
+    New aliases arrive with `git pull`; you no longer need to edit `~/.gitconfig` for them.
+
+    Then open a new shell and check:
+
+    ```bash
+    git whoami
     ```
 
 ## Uninstall
 
-1. Delete the directory `~/.tool.d/regmonkey-gitcommand`
-2. Delete the line `export PATH=$PATH:~/.tool.d/regmonkey-gitcommand/src` in your `.zshrc` or `.bashrc`
+1. Delete the `[include]` entry for `regmonkey.gitconfig` in your `~/.gitconfig`, or run:
 
-```bash
-rm -rf ~/.tool.d/regmonkey-gitcommand
-```
+    ```bash
+    git config --global --unset include.path '.*regmonkey-gitcommand/gitconfig/regmonkey\.gitconfig$'
+    ```
 
-## RECOMMENDATION: Update your a gitconfig
+2. Delete the line `export PATH="$PATH:$HOME/.tool.d/regmonkey-gitcommand/src"` from your shell rc file
+3. Delete the directory:
 
-To enhance your Git experience with some convenient aliases, please add the following lines to your `.gitconfig` file:
+    ```bash
+    rm -rf ~/.tool.d/regmonkey-gitcommand
+    ```
 
-```ini
-[alias]
-  # regmonkey-gitcommand
-  add-gitkeep = "!git-add-gitkeep.sh"
-  add-newline = "!git-add-newline.sh"
-  add-patch = "!git-add-patch.sh"
-  agent-commit = "!git-agent-commit.sh"
-  browse = "!git-browse.sh"
-  check-commitsize = "!git-check-commitsize.sh"
-  create-repo = "!git-create-repo.sh"
-  delete-obsolete-branch = "!git-delete-obsolete-branch.sh"
-  delete-remote-branch = "!git-delete-remote-branch.sh"
-  delete-repo = "!git-delete-repo.sh"
-  find = "!git-find.sh"
-  first-add = "!git-first-add.sh"
-  grep-commit = "!git-grep-commit.sh"
-  issue2pr = "!git-issue2pr.sh"
-  lastdiff = "!git-lastdiff.sh"
-  newline-check = "!git-newline-check.sh"
-  push-multiple-remotes = "!git-push-multiple-remotes.sh"
-  rename-repo = "!git-rename-repo.sh"
-  sed = "!git-sed.sh"
-  secret-ignore = "!git-secret-ignore.sh"
-  sparse-checkout = "!git-sparse-checkout.sh"
-  sprint-commit = "!git-sprint-commit.sh"
-  ssh-clone-from-https = "!git-ssh-clone-from-https.sh"
-  tar = "!git-tar.sh"
-  tree = "!git-tree.sh"
-  update-repo = "!git-update-repo.sh"
-  tmp-checkout = "!git-tmp-checkout.sh"
-  whoami = "!git-whoami.sh"
-```
+## Aliases
+
+[gitconfig/regmonkey.gitconfig](gitconfig/regmonkey.gitconfig) defines one alias per script under
+`src/`. For example, `git check-commitsize` runs `git-check-commitsize.sh`, and `git tree` runs
+`git-tree.sh`.
 
 Full per-script documentation — options, examples, and a plain-git **one-liner
 equivalent** for every script — lives in [docs/wiki.md](docs/wiki.md).
 
-These aliases provide shortcuts for common commands, making your workflow more efficient.
-For example, `git check-commitsize` will run the `git-check-commitsize` command, and git tree will run the gtree command.
+### Your own aliases
+
+Keep your personal aliases in `~/.gitconfig` as usual; the include file only
+provides the aliases for this repository's scripts.
+
+When the same alias name is defined in both places, the definition read **last**
+wins. `git config --global --add include.path ...` appends the `[include]`
+section at the end of `~/.gitconfig`, so the include file wins by default. To
+make your own definition win, move the `[include]` section above your `[alias]`
+section.
+
+If you used an older version of this README, the aliases for this repository may
+already be written directly in your `~/.gitconfig`. You can delete them once the
+`[include]` is in place. Note that two scripts were renamed:
+
+| old alias / script | new alias / script |
+|---|---|
+| `repo-update` / `git-repo-update.sh` | `update-repo` / `git-update-repo.sh` |
+| `delete-current-repo` / `git-delete-current-repo.sh` | `delete-repo` / `git-delete-repo.sh` |
 
 ## Contributing
 

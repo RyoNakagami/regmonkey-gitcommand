@@ -22,7 +22,7 @@
 #    --rule <path>      Read a branch rule file and include it in the prompt
 #                       so the generated message follows the project's rules
 #    --model <model>    Model to use (claude default: sonnet;
-#                       codex default: gpt-6-astra)
+#                       codex default: gpt-6-sol)
 #    --exclude <pat>    Pathspec to exclude from diff (repeatable).
 #                       Accepts a plain pattern or a git magic pathspec:
 #                         plain      '*.lock'            -> :(exclude)*.lock
