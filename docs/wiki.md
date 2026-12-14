@@ -11,9 +11,9 @@ A collection of git helper scripts to enhance your git workflow. Every entry bel
 - [git-browse](#git-browse) - Open repository URL in browser
 - [git-check-commitsize](#git-check-commitsize) - Analyze commit sizes in repository
 - [git-create-repo](#git-create-repo) - Create a GitHub repository from a YAML metadata file
-- [git-delete-current-repo](#git-delete-current-repo) - Delete the GitHub repository for the current working directory
 - [git-delete-obsolete-branch](#git-delete-obsolete-branch) - Delete local branches with no remote tracking
 - [git-delete-remote-branch](#git-delete-remote-branch) - Delete a remote branch (optionally the local copy too)
+- [git-delete-repo](#git-delete-repo) - Delete the GitHub repository for the current working directory
 - [git-find](#git-find) - Grep file paths known to git (tracked / untracked / ignored)
 - [git-first-add](#git-first-add) - Report the first (and latest) commit that added each tracked file
 - [git-grep-commit](#git-grep-commit) - Find commits whose patches match a regex
@@ -22,7 +22,6 @@ A collection of git helper scripts to enhance your git workflow. Every entry bel
 - [git-newline-check](#git-newline-check) - Check for missing trailing newlines
 - [git-push-multiple-remotes](#git-push-multiple-remotes) - Push a branch to every configured remote
 - [git-rename-repo](#git-rename-repo) - Rename the current GitHub repository from a YAML metadata file
-- [git-repo-update](#git-repo-update) - Update GitHub repo description / topics from a YAML file
 - [git-sed](#git-sed) - Replace ERE matches in Git-selected tracked text files
 - [git-secret-ignore](#git-secret-ignore) - Register patterns in `.git/info/exclude` (private ignore)
 - [git-sparse-checkout](#git-sparse-checkout) - Clone repository with sparse checkout for specific paths
@@ -31,6 +30,7 @@ A collection of git helper scripts to enhance your git workflow. Every entry bel
 - [git-tar](#git-tar) - Archive a commit as `<repo>-<short-sha>.tar.gz`
 - [git-tmp-checkout](#git-tmp-checkout) - Create temporary branch with stashed changes
 - [git-tree](#git-tree) - Display git-tracked files in tree format
+- [git-update-repo](#git-update-repo) - Update GitHub repo description / topics from a YAML file
 - [git-whoami](#git-whoami) - Display git user identity
 
 ## git-add-gitkeep
@@ -374,41 +374,6 @@ Public repo, no source push:
 gh repo create <name> --public
 ```
 
-## git-delete-current-repo
-
-Deletes the GitHub repository that corresponds to the current working directory's `origin`, after a confirmation prompt. Local files are untouched, but the local `origin` remote is removed on success.
-
-### Usage
-
-```bash
-git-delete-current-repo        # Confirm and delete
-git-delete-current-repo -n     # Dry run
-```
-
-### Options
-
-- `-n` - Dry run; report what would be deleted and exit
-- `-h` - Show help message
-
-The confirmation prompt accepts only a single `y` / `Y`; anything else (including
-`yes`) aborts.
-
-### Requirements
-
-- `gh` CLI installed and authenticated with `delete_repo` scope
-
-### One-liner equivalent
-
-```bash
-gh repo delete "$(gh repo view --json nameWithOwner -q .nameWithOwner)" --yes
-```
-
-Add cleanup of the local remote:
-
-```bash
-gh repo delete "$(gh repo view --json nameWithOwner -q .nameWithOwner)" --yes && git remote remove origin
-```
-
 ## git-delete-obsolete-branch
 
 Manages deletion of local Git branches whose upstream is gone.
@@ -499,6 +464,41 @@ Also delete the local branch:
 
 ```bash
 git push origin --delete <branch> && git branch -D <branch>
+```
+
+## git-delete-repo
+
+Deletes the GitHub repository that corresponds to the current working directory's `origin`, after a confirmation prompt. Local files are untouched, but the local `origin` remote is removed on success.
+
+### Usage
+
+```bash
+git-delete-repo        # Confirm and delete
+git-delete-repo -n     # Dry run
+```
+
+### Options
+
+- `-n` - Dry run; report what would be deleted and exit
+- `-h` - Show help message
+
+The confirmation prompt accepts only a single `y` / `Y`; anything else (including
+`yes`) aborts.
+
+### Requirements
+
+- `gh` CLI installed and authenticated with `delete_repo` scope
+
+### One-liner equivalent
+
+```bash
+gh repo delete "$(gh repo view --json nameWithOwner -q .nameWithOwner)" --yes
+```
+
+Add cleanup of the local remote:
+
+```bash
+gh repo delete "$(gh repo view --json nameWithOwner -q .nameWithOwner)" --yes && git remote remove origin
 ```
 
 ## git-find
@@ -935,54 +935,6 @@ Reading the new name out of the YAML file:
 gh repo rename "$(yamlcli --to-json .github/repository_metadata/gh_repo.yml | jq -r '.["meta-data"].repository_name')" --yes
 ```
 
-## git-repo-update
-
-Updates a GitHub repository's description, homepage, and topics from a YAML metadata file. Topics present on the repo but absent from YAML are removed; topics in YAML but missing on the repo are added.
-
-### Usage
-
-```bash
-git-repo-update                       # Use default YAML
-git-repo-update /path/to/gh-meta.yml  # Use a custom YAML
-```
-
-The default YAML path is
-`<repo-root>/.github/repository_metadata/gh_repo.yml`.
-
-### Options
-
-- `-h` - Show help message (exits with status 1)
-
-### YAML format
-
-```yaml
-meta-data:
-  description: Helpful one-line description
-  homepage: https://example.com
-  tag:
-    - cli
-    - git
-    - helpers
-```
-
-### Requirements
-
-- `gh`, `yamlcli`, and `jq` on PATH
-
-### One-liner equivalent
-
-Plain `gh` form, when you don't need YAML-driven topic reconciliation:
-
-```bash
-gh repo edit --description "<desc>" --homepage "<url>" --add-topic cli --add-topic git
-```
-
-Remove a topic:
-
-```bash
-gh repo edit --remove-topic <topic>
-```
-
 ## git-sed
 
 Replaces text in tracked, non-binary files selected by `git grep`. The search
@@ -1335,6 +1287,54 @@ Restricted to a folder:
 
 ```bash
 git ls-tree -r --name-only HEAD -- <folder> | tree --fromfile
+```
+
+## git-update-repo
+
+Updates a GitHub repository's description, homepage, and topics from a YAML metadata file. Topics present on the repo but absent from YAML are removed; topics in YAML but missing on the repo are added.
+
+### Usage
+
+```bash
+git-update-repo                       # Use default YAML
+git-update-repo /path/to/gh-meta.yml  # Use a custom YAML
+```
+
+The default YAML path is
+`<repo-root>/.github/repository_metadata/gh_repo.yml`.
+
+### Options
+
+- `-h` - Show help message (exits with status 1)
+
+### YAML format
+
+```yaml
+meta-data:
+  description: Helpful one-line description
+  homepage: https://example.com
+  tag:
+    - cli
+    - git
+    - helpers
+```
+
+### Requirements
+
+- `gh`, `yamlcli`, and `jq` on PATH
+
+### One-liner equivalent
+
+Plain `gh` form, when you don't need YAML-driven topic reconciliation:
+
+```bash
+gh repo edit --description "<desc>" --homepage "<url>" --add-topic cli --add-topic git
+```
+
+Remove a topic:
+
+```bash
+gh repo edit --remove-topic <topic>
 ```
 
 ## git-whoami

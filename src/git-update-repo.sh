@@ -1,8 +1,8 @@
 #!/bin/bash
 # ------------------------------------------------
 # Author: Ryo Nakagami
-# Revised: 2025-10-20
-# Script: git-repo-update.sh
+# Revised: 2026-12-14
+# Script: git-update-repo.sh
 # Description:
 #   Updates the GitHub repository description and topics
 #   based on a YAML metadata file.
@@ -13,8 +13,8 @@
 #     3. Updates the GitHub repository using GitHub CLI.
 #
 # Usage:
-#   ./git-gh-repo-update.sh                       # Updates the repo using the default YAML file
-#   ./git-gh-repo-update.sh /path/to/gh-meta.yml  # Specify a custom YAML file
+#   ./git-update-repo.sh                       # Updates the repo using the default YAML file
+#   ./git-update-repo.sh /path/to/gh-meta.yml  # Specify a custom YAML file
 #
 # Notes:
 #   - Requires GitHub CLI (gh) installed and authenticated.

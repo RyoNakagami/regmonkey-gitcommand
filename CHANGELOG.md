@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `<prefix>/`. `<prefix>` defaults to the repository root directory name and can
   be set with `-p`/`--prefix`.
 
+### Changed
+- Renamed `git-repo-update.sh` to `git-update-repo.sh` and its recommended
+  alias from `repo-update` to `update-repo`. Update any direct calls or
+  `.gitconfig` aliases that still point to `git-repo-update.sh`.
+- Renamed `git-delete-current-repo.sh` to `git-delete-repo.sh` and its
+  recommended alias from `delete-current-repo` to `delete-repo`.
+
 ## [1.4.0] - 2026-11-05
 
 ### Added
