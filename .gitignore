@@ -36,3 +36,6 @@ build/
 # Ignore bfg
 ..bfg-report
 bfg_check_list/
+
+# ADR
+.steering/
