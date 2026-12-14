@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `git-tar`: archive a commit (default `HEAD`, or any commit hash / branch /
+  tag) as `<prefix>-<short-sha>.tar.gz` via `git archive`, with every file under
+  `<prefix>/`. `<prefix>` defaults to the repository root directory name and can
+  be set with `-p`/`--prefix`.
+
 ## [1.4.0] - 2026-11-05
 
 ### Added

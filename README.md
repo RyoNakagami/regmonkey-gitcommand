@@ -88,6 +88,7 @@ To enhance your Git experience with some convenient aliases, please add the foll
   sparse-checkout = "!git-sparse-checkout.sh"
   sprint-commit = "!git-sprint-commit.sh"
   ssh-clone-from-https = "!git-ssh-clone-from-https.sh"
+  tar = "!git-tar.sh"
   tree = "!git-tree.sh"
   tmp-checkout = "!git-tmp-checkout.sh"
   whoami = "!git-whoami.sh"

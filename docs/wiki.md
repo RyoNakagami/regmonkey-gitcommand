@@ -28,6 +28,7 @@ A collection of git helper scripts to enhance your git workflow. Every entry bel
 - [git-sparse-checkout](#git-sparse-checkout) - Clone repository with sparse checkout for specific paths
 - [git-sprint-commit](#git-sprint-commit) - Commit with an ISO-week sprint prefix
 - [git-ssh-clone-from-https](#git-ssh-clone-from-https) - Clone via SSH given an HTTPS URL
+- [git-tar](#git-tar) - Archive a commit as `<repo>-<short-sha>.tar.gz`
 - [git-tmp-checkout](#git-tmp-checkout) - Create temporary branch with stashed changes
 - [git-tree](#git-tree) - Display git-tracked files in tree format
 - [git-whoami](#git-whoami) - Display git user identity
@@ -1218,6 +1219,40 @@ With a custom host alias:
 
 ```bash
 git clone "$(echo '<https-url>' | sed -E 's#https://[^/]+/#git@github-work:#')" <dir>
+```
+
+## git-tar
+
+Creates a gzipped tarball of a commit with `git archive`. Every file is placed under a `<prefix>/` directory and the archive is named `<prefix>-<short-sha>.tar.gz`, where `<prefix>` defaults to the repository root directory name.
+
+### Usage
+
+```bash
+git-tar [-p <prefix>] [<commit-ish>]
+```
+
+### Options
+
+- `-p, --prefix <name>` - Directory prefix inside the archive and file-name prefix
+  (default: repository root directory name; a trailing `/` is ignored)
+- `<commit-ish>` - Commit hash, branch, or tag to archive (default: `HEAD`)
+- `-h, --help` - Show help message
+
+Only committed content is archived. The tarball is written to the directory you ran the command from, and the whole repository is archived even when run from a subdirectory.
+
+### Example
+
+```bash
+git tar                    # regmonkey-gitcommand-dcddefc.tar.gz from HEAD
+git tar develop            # snapshot of the develop branch
+git tar -p myrepo a1b2c3d  # myrepo-a1b2c3d.tar.gz
+```
+
+### One-liner equivalent
+
+```bash
+git archive --format=tar.gz --prefix=myrepo/ \
+  -o myrepo-$(git rev-parse --short HEAD).tar.gz HEAD
 ```
 
 ## git-tmp-checkout
