@@ -3,34 +3,53 @@
 #
 # Loaded from ~/.gitconfig via `[include] path = ...`.
 # The scripts are resolved through PATH, so src/ must be on PATH.
+#
+# `git command-list` (src/git-command-list.sh) prints this file as a help page:
+#   - A line `# @group: <title>` starts a new group of aliases.
+#   - A trailing `# <text>` on an alias line is its one-line description.
+# Git ignores both, so they do not affect the alias values.
 # -----------------------------------------------------------------------------
 [alias]
-	add-gitkeep = "!git-add-gitkeep.sh"
-	add-newline = "!git-add-newline.sh"
-	add-patch = "!git-add-patch.sh"
-	agent-commit = "!git-agent-commit.sh"
-	browse = "!git-browse.sh"
-	check-commitsize = "!git-check-commitsize.sh"
-	create-repo = "!git-create-repo.sh"
-	delete-obsolete-branch = "!git-delete-obsolete-branch.sh"
-	delete-remote-branch = "!git-delete-remote-branch.sh"
-	delete-repo = "!git-delete-repo.sh"
-	find = "!git-find.sh"
-	first-add = "!git-first-add.sh"
-	grep-commit = "!git-grep-commit.sh"
-	issue2pr = "!git-issue2pr.sh"
-	lastdiff = "!git-lastdiff.sh"
-	newline-check = "!git-newline-check.sh"
-	push-multiple-remotes = "!git-push-multiple-remotes.sh"
-	rename-repo = "!git-rename-repo.sh"
-	repo-size = "!git-repo-size.sh"
-	sed = "!git-sed.sh"
-	secret-ignore = "!git-secret-ignore.sh"
-	sparse-checkout = "!git-sparse-checkout.sh"
-	sprint-commit = "!git-sprint-commit.sh"
-	ssh-clone-from-https = "!git-ssh-clone-from-https.sh"
-	tar = "!git-tar.sh"
-	tmp-checkout = "!git-tmp-checkout.sh"
-	tree = "!git-tree.sh"
-	update-repo = "!git-update-repo.sh"
-	whoami = "!git-whoami.sh"
+	# @group: create and manage GitHub repositories
+	create-repo = "!git-create-repo.sh"                       # Create a GitHub repository from a YAML metadata file
+	rename-repo = "!git-rename-repo.sh"                       # Rename the current GitHub repository from a YAML file
+	update-repo = "!git-update-repo.sh"                       # Update GitHub repo description / topics from a YAML file
+	delete-repo = "!git-delete-repo.sh"                       # Delete the GitHub repository for the current directory
+
+	# @group: get a working copy
+	ssh-clone-from-https = "!git-ssh-clone-from-https.sh"     # Clone via SSH given an HTTPS URL
+	sparse-checkout = "!git-sparse-checkout.sh"               # Clone a repository checking out only specific paths
+
+	# @group: work on the current change
+	add-patch = "!git-add-patch.sh"                           # Interactive `git add -p` with directory / keyword filters
+	add-gitkeep = "!git-add-gitkeep.sh"                       # Stage every .gitkeep file in the repo
+	add-newline = "!git-add-newline.sh"                       # Add missing trailing newlines to tracked files
+	newline-check = "!git-newline-check.sh"                   # Check for missing trailing newlines
+	sed = "!git-sed.sh"                                       # Replace regex matches in tracked text files
+	secret-ignore = "!git-secret-ignore.sh"                   # Ignore paths privately via .git/info/exclude
+	tmp-checkout = "!git-tmp-checkout.sh"                     # Snapshot the working tree into a temporary branch
+
+	# @group: record changes
+	agent-commit = "!git-agent-commit.sh"                     # Generate a commit message from the staged diff via an LLM CLI
+	sprint-commit = "!git-sprint-commit.sh"                   # Commit with an ISO-week sprint prefix
+
+	# @group: examine the history and state
+	tree = "!git-tree.sh"                                     # Display git-tracked files in tree format
+	find = "!git-find.sh"                                     # Grep file paths known to git
+	lastdiff = "!git-lastdiff.sh"                             # Show the diff of the last commit that touched a file
+	grep-commit = "!git-grep-commit.sh"                       # Find commits whose patches match a regex
+	first-add = "!git-first-add.sh"                           # Report the commit that first added each tracked file
+	check-commitsize = "!git-check-commitsize.sh"             # Analyze commit sizes in the repository
+	repo-size = "!git-repo-size.sh"                           # Report repository size (working tree, GitHub, .git, history)
+	whoami = "!git-whoami.sh"                                 # Display the configured git user identity
+
+	# @group: branches, remotes and collaboration
+	browse = "!git-browse.sh"                                 # Open the repository URL in a browser
+	push-multiple-remotes = "!git-push-multiple-remotes.sh"   # Push a branch to every configured remote
+	delete-remote-branch = "!git-delete-remote-branch.sh"     # Delete a remote branch (optionally the local copy too)
+	delete-obsolete-branch = "!git-delete-obsolete-branch.sh" # Delete local branches with no remote tracking
+	issue2pr = "!git-issue2pr.sh"                             # Convert a GitHub issue into a Pull Request
+	tar = "!git-tar.sh"                                       # Archive a commit as <repo>-<short-sha>.tar.gz
+
+	# @group: about these commands
+	command-list = "!git-command-list.sh"                     # List the aliases defined by regmonkey-gitcommand

@@ -95,6 +95,9 @@
 `src/`. For example, `git check-commitsize` runs `git-check-commitsize.sh`, and `git tree` runs
 `git-tree.sh`.
 
+Run `git command-list` to see every alias, grouped and with a one-line description,
+in the style of `git help`.
+
 Full per-script documentation — options, examples, and a plain-git **one-liner
 equivalent** for every script — lives in [docs/wiki.md](docs/wiki.md).
 

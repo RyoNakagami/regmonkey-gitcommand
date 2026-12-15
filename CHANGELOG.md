@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `git-command-list` (alias `command-list`): list the aliases defined in
+  `gitconfig/regmonkey.gitconfig`, grouped and described in the style of
+  `git help`.
+
+### Changed
+- `gitconfig/regmonkey.gitconfig`: aliases are now grouped with
+  `# @group:` comment lines and carry a trailing one-line description, which
+  `git-command-list` displays. Git ignores both, so alias values are unchanged.
+
 ## [1.5.0] - 2026-12-14
 
 ### Added

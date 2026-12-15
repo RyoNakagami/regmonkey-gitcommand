@@ -15,6 +15,7 @@ your `~/.gitconfig`. See the [README](../README.md#install) for setup.
 - [git-agent-commit](#git-agent-commit) - Generate a commit message from the staged diff via an LLM CLI
 - [git-browse](#git-browse) - Open repository URL in browser
 - [git-check-commitsize](#git-check-commitsize) - Analyze commit sizes in repository
+- [git-command-list](#git-command-list) - List the aliases in `regmonkey.gitconfig`, `git help` style
 - [git-create-repo](#git-create-repo) - Create a GitHub repository from a YAML metadata file
 - [git-delete-obsolete-branch](#git-delete-obsolete-branch) - Delete local branches with no remote tracking
 - [git-delete-remote-branch](#git-delete-remote-branch) - Delete a remote branch (optionally the local copy too)
@@ -342,6 +343,50 @@ git log --since='60 days ago' --format='%H %ad' --date=short | while read sha da
     size=$(git show --format='' "$sha" | wc -c)
     [ "$size" -ge 3072 ] && printf '%dKB  %s  %s\n' $((size/1024)) "${sha:0:8}" "$date"
 done
+```
+
+## git-command-list
+
+Lists the aliases defined in [gitconfig/regmonkey.gitconfig](../gitconfig/regmonkey.gitconfig),
+grouped by situation and with a one-line description each, in the style of `git help`.
+
+The groups and descriptions come from comments in the gitconfig, which git itself ignores:
+
+- `# @group: <title>` starts a new group.
+- A trailing `# <text>` on an alias line is that alias's description.
+
+When you add an alias, put it under a group and give it a description so it shows up properly.
+
+### Usage
+
+```bash
+git-command-list [options]
+```
+
+### Options
+
+- `-h, --help` - Show help message
+
+### Output Format
+
+```text
+$ git command-list
+usage: git <command> [<args>]
+
+These are the regmonkey-gitcommand aliases, grouped by situation:
+
+create and manage GitHub repositories
+   create-repo              Create a GitHub repository from a YAML metadata file
+   rename-repo              Rename the current GitHub repository from a YAML file
+...
+```
+
+### One-liner equivalent
+
+Without groups or descriptions:
+
+```bash
+git config --get-regexp '^alias\.' | sed 's/^alias\.//'
 ```
 
 ## git-create-repo
