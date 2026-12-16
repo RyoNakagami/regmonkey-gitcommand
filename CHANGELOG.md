@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `git-check-visibility` (alias `check-visibility`): report the visibility
+  (public / private / internal) of each configured remote. GitHub remotes are
+  checked with `gh repo view --json visibility,isPrivate,url`; GitLab is
+  detected but not supported yet. `-r`/`--remote` limits the check to one
+  remote and `-j`/`--json` prints the result as JSON.
 - `git-command-list` (alias `command-list`): list the aliases defined in
   `gitconfig/regmonkey.gitconfig`, grouped and described in the style of
   `git help`.

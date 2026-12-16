@@ -45,6 +45,7 @@
 
 	# @group: branches, remotes and collaboration
 	browse = "!git-browse.sh"                                 # Open the repository URL in a browser
+	check-visibility = "!git-check-visibility.sh"             # Show the visibility (public/private) of each remote repository
 	push-multiple-remotes = "!git-push-multiple-remotes.sh"   # Push a branch to every configured remote
 	delete-remote-branch = "!git-delete-remote-branch.sh"     # Delete a remote branch (optionally the local copy too)
 	delete-obsolete-branch = "!git-delete-obsolete-branch.sh" # Delete local branches with no remote tracking
